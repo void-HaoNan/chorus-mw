@@ -21,6 +21,11 @@ _OOM_HINTS = (
     "显存不足",
 )
 
+#: 宿主内存（不是显存）不够时的痕迹。
+#: 2026-11-15 实测：分离模型在 torch.baddbmm 抛 ``RuntimeError: bad allocation``，
+#: 机器 16GB 只剩 3.7GB 可用。以前这里没这条，被报成「没产出音频」，查不出真因。
+_RAM_HINTS = ("bad allocation", "内存不足", "memoryerror")
+
 _NOT_FOUND_HINTS = ("没有找到可处理的音频文件",)
 
 
@@ -60,6 +65,12 @@ def failure_reason(text, vocal_dir="", inst_dir=""):
         return (
             "显存不足（CUDA out of memory），分离子进程被系统拒掉了%s\n%s"
             % (where, oom_line)
+        )
+    ram_line = _first_line_with(raw, _RAM_HINTS)
+    if ram_line:
+        return (
+            "内存不足（宿主 RAM 被占满，分离模型分配失败；和显存无关）%s\n%s"
+            % (where, ram_line)
         )
     not_found = _first_line_with(raw, _NOT_FOUND_HINTS)
     if not_found:

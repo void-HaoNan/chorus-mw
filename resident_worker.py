@@ -99,8 +99,15 @@ def _convert(req):
     loaded = client.predict(model, protect, protect, api_name="/infer_change_voice")
     index_from_model = ""
     if isinstance(loaded, (list, tuple)) and len(loaded) >= 4:
-        index_from_model = loaded[3] or ""
+        raw_index = loaded[3]
+        # gradio_client 0.2.9 把组件更新包成 {"value": "...", "__type__": "update"}；
+        # 原样传给 RVC 不会报错，但索引会被静默忽略（状态里显示「索引：未使用」）。
+        if isinstance(raw_index, dict):
+            raw_index = raw_index.get("value")
+        index_from_model = str(raw_index or "")
     index_path = index_from_model or str(req.get("index") or "")
+    print("[chorus-mw] convert model=%s index=%s"
+          % (model, index_path or "<未设置>"), flush=True)
 
     _text, audio = client.predict(
         int(req.get("speaker", 0)),
